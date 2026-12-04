@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-intranet
+  labels:
+    app: intranet
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: manual
+  hostPath:
+    path: /tmp/pv-intranet
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pvc-intranet
+  namespace: intranet
+  labels:
+    app: intranet
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: manual
+  volumeName: pv-intranet
+  resources:
+    requests:
+      storage: 500Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: files
+  namespace: intranet
+  labels:
+    app: intranet
+    composant: files
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: intranet
+      composant: files
+  template:
+    metadata:
+      labels:
+        app: intranet
+        composant: files
+    spec:
+      nodeSelector:
+        role: storage
+      volumes:
+      - name: docs
+        persistentVolumeClaim:
+          claimName: pvc-intranet
+      containers:
+      - name: nginx
+        image: nginx:1.27
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: docs
+          mountPath: /usr/share/nginx/html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: files
+  namespace: intranet
+  labels:
+    app: intranet
+spec:
+  selector:
+    app: intranet
+    composant: files
+  ports:
+  - port: 80
+    targetPort: 80
