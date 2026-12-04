@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-isole
+  labels:
+    app: portal-rs
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.27
